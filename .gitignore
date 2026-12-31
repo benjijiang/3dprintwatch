@@ -5,3 +5,7 @@ alerts/
 recordings/
 .venv/
 .pytest_cache/
+check.jpg
+show.jpg
+*.gcode
+*.3mf

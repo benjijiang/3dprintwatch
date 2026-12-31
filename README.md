@@ -19,40 +19,51 @@ The nozzle isn't detected. It doesn't need to be: it never goes below the layer 
 so geometry says which spots it *could* hide, and a median over 15 stills removes it from the
 rest.
 
-## Try it
+## Run it on your printer
 
-```bash
-python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
+You need Python 3.11 or later, on a computer on the same network as the printer. These commands
+are for Windows PowerShell; on macOS or Linux, write `.venv/bin/python` for
+`.venv\Scripts\python`, and `python3` for `py`.
+
+```powershell
+py -m venv .venv
 ```
 
-1. **Connect.** Copy `printer.example.toml` to `printer.toml` and fill it in.
-2. **Record a print.** This only reads from the printer; it never sends it a move or a pause.
+```powershell
+.venv\Scripts\python -m pip install -r requirements.txt
+```
 
-   ```bash
-   .venv/bin/python -m printwatch record recordings/first
+1. **Connect.** The first time, this asks for the printer's IP address, access code and serial
+   number, then tries each connection and says what is wrong. It leaves a picture in
+   `check.jpg`. Close other live views (Bambu Studio, Home Assistant) first: the camera serves
+   only two at once.
+
+   ```powershell
+   .venv\Scripts\python -m printwatch check
    ```
 
-3. **Check the camera fit.** Export the same job from Bambu Studio (*File > Export > Export
-   plate sliced file*), and pick a still and its layer from `recordings/first/frames.csv`.
+2. **Export the sliced file** from Bambu Studio (*File > Export > Export plate sliced file*) into
+   this folder, as `job.gcode.3mf`. Then start that same print, without slicing it again.
+3. **Watch it.**
 
-   ```bash
-   .venv/bin/python -m printwatch show job.gcode.3mf recordings/first/STILL.jpg --layer 95
+   ```powershell
+   .venv\Scripts\python -m printwatch watch job.gcode.3mf --record recordings\first
    ```
 
-   The green outline should sit on the part. Up to about 15 px off still worked in tests. If it
-   is further off, fit your own camera (below).
-4. **Judge the recording**, then a live print:
+   It judges nothing until the print is 3 mm tall. From then on, it prints a line of numbers
+   every minute, keeps the newest view in `alerts\live.jpg`, and saves a picture of any fault.
+4. **Look at `alerts\live.jpg`.** The outline should sit on the part, within about 15 px. If it
+   is further off, alarms and silence both mean nothing: fit your own camera (below).
 
-   ```bash
-   .venv/bin/python -m printwatch replay job.gcode.3mf recordings/first
-   ```
+Watching never moves or pauses the printer unless you add `--pause`, which presses Pause when a
+part is down or leaning. Recent firmware accepts that only in Developer Mode, and **it has never
+been tried on a real printer.**
 
-   ```bash
-   .venv/bin/python -m printwatch watch job.gcode.3mf --record recordings/second
-   ```
+A recording can be judged again later, after changing a threshold or the camera:
 
-`watch --pause` presses Pause when a part is down or leaning. Recent firmware accepts that only
-in Developer Mode. **It has never been tried on a real printer.**
+```powershell
+.venv\Scripts\python -m printwatch replay job.gcode.3mf recordings\first
+```
 
 ## Fitting your own camera
 
@@ -103,5 +114,7 @@ within 0.1 mm.
 | `printwatch/noodles.py` | Filament where none should be |
 | `printwatch/watch.py` | Turns the numbers into a diagnosis; the thresholds are at the top |
 | `printwatch/printer.py` | Status, camera and Pause over the local network |
+| `printwatch/__main__.py` | The commands |
+| `tests/fake_printer.py` | A stand-in for the printer, to rehearse a live print |
 | `tests/evaluate.py` | The table above |
 | `feasibility.py` | Pixels per mm of corner lift across the bed, with no packages needed |
