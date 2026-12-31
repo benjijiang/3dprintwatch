@@ -1,0 +1,7 @@
+__pycache__/
+*.pyc
+printer.toml
+alerts/
+recordings/
+.venv/
+.pytest_cache/
